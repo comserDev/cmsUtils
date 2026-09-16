@@ -1,7 +1,14 @@
 #pragma once
 
+#if __has_include(<freertos/FreeRTOS.h>)
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+#elif __has_include(<FreeRTOS.h>)
 #include <FreeRTOS.h>
 #include <semphr.h>
+#else
+#error "FreeRTOS headers not found"
+#endif
 
 namespace cms {
 namespace util {
