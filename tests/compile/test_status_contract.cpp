@@ -49,6 +49,9 @@ static_assert(
     std::is_same<decltype(IntParseResult::consumed), std::size_t>::value,
     "ParseResult::consumed has the wrong type");
 
-constexpr IntParseResult valueInitialized{cms::util::Status::invalid_argument};
+constexpr IntParseResult valueInitialized{
+    cms::util::Status::invalid_argument,
+    0,
+    0};
 static_assert(valueInitialized.value == 0, "ParseResult::value must be value-initialized");
 static_assert(valueInitialized.consumed == 0, "Omitted aggregate fields must be zero-initialized");

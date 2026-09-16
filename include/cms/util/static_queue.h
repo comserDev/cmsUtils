@@ -67,6 +67,14 @@ public:
         return empty() ? nullptr : pointerAt(headIndex());
     }
 
+    T* at(std::size_t index) noexcept {
+        return index >= size() ? nullptr : pointerAt(logicalIndex(index));
+    }
+
+    const T* at(std::size_t index) const noexcept {
+        return index >= size() ? nullptr : pointerAt(logicalIndex(index));
+    }
+
     Status push(const T& value)
         noexcept(std::is_nothrow_copy_constructible<T>::value) {
         return emplace(value);
@@ -159,6 +167,13 @@ private:
 
     std::size_t headIndex() const noexcept {
         return static_cast<std::size_t>(head_);
+    }
+
+    // head + index를 먼저 계산하지 않아 std::size_t wraparound를 피한다.
+    std::size_t logicalIndex(std::size_t index) const noexcept {
+        const std::size_t head = headIndex();
+        const std::size_t spaceToEnd = Capacity - head;
+        return index < spaceToEnd ? head + index : index - spaceToEnd;
     }
 
     // head + size를 먼저 계산하지 않아 std::size_t wraparound를 피한다.

@@ -7,6 +7,11 @@
 
 namespace {
 
+template<class T>
+T&& selfMove(T& value) noexcept {
+    return static_cast<T&&>(value);
+}
+
 template<std::size_t StorageBytes>
 void checkInvariant(const cms::util::StaticString<StorageBytes>& value) {
     CMS_TEST_REQUIRE(value.cStr() != nullptr);
@@ -299,7 +304,7 @@ int main() {
     CMS_TEST_CHECK(moveSourceAlias.valid());
 
     const char* selfMoveStorage = moveAssigned.cStr();
-    moveAssigned = std::move(moveAssigned);
+    moveAssigned = selfMove(moveAssigned);
     CMS_TEST_CHECK(moveAssigned.cStr() == selfMoveStorage);
     checkContent(moveAssigned, "move", 4);
 

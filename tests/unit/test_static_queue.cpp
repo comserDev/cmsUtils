@@ -198,6 +198,47 @@ int main() {
     CMS_TEST_CHECK(queue.empty());
     CMS_TEST_CHECK(queue.front() == nullptr);
 
+    cms::util::StaticQueue<int, 3> indexed;
+    CMS_TEST_CHECK(indexed.at(0) == nullptr);
+    CMS_TEST_CHECK(indexed.at(3) == nullptr);
+    CMS_TEST_CHECK(indexed.push(10) == cms::util::Status::ok);
+    CMS_TEST_CHECK(indexed.push(20) == cms::util::Status::ok);
+    CMS_TEST_CHECK(indexed.push(30) == cms::util::Status::ok);
+    CMS_TEST_REQUIRE(indexed.at(0) != nullptr);
+    CMS_TEST_REQUIRE(indexed.at(1) != nullptr);
+    CMS_TEST_REQUIRE(indexed.at(2) != nullptr);
+    CMS_TEST_CHECK(*indexed.at(0) == 10);
+    CMS_TEST_CHECK(*indexed.at(1) == 20);
+    CMS_TEST_CHECK(*indexed.at(2) == 30);
+    CMS_TEST_CHECK(indexed.at(3) == nullptr);
+
+    CMS_TEST_CHECK(indexed.pop() == cms::util::Status::ok);
+    CMS_TEST_REQUIRE(indexed.at(0) != nullptr);
+    CMS_TEST_REQUIRE(indexed.at(1) != nullptr);
+    CMS_TEST_CHECK(*indexed.at(0) == 20);
+    CMS_TEST_CHECK(*indexed.at(1) == 30);
+    CMS_TEST_CHECK(indexed.push(40) == cms::util::Status::ok);
+    CMS_TEST_REQUIRE(indexed.at(0) != nullptr);
+    CMS_TEST_REQUIRE(indexed.at(1) != nullptr);
+    CMS_TEST_REQUIRE(indexed.at(2) != nullptr);
+    CMS_TEST_CHECK(*indexed.at(0) == 20);
+    CMS_TEST_CHECK(*indexed.at(1) == 30);
+    CMS_TEST_CHECK(*indexed.at(2) == 40);
+
+    CMS_TEST_CHECK(indexed.pushOverwrite(50) == cms::util::Status::ok);
+    CMS_TEST_REQUIRE(indexed.at(0) != nullptr);
+    CMS_TEST_REQUIRE(indexed.at(1) != nullptr);
+    CMS_TEST_REQUIRE(indexed.at(2) != nullptr);
+    CMS_TEST_CHECK(*indexed.at(0) == 30);
+    CMS_TEST_CHECK(*indexed.at(1) == 40);
+    CMS_TEST_CHECK(*indexed.at(2) == 50);
+
+    const cms::util::StaticQueue<int, 3>& constIndexed = indexed;
+    const int* const firstIndexed = constIndexed.at(0);
+    CMS_TEST_REQUIRE(firstIndexed != nullptr);
+    CMS_TEST_CHECK(*firstIndexed == 30);
+    CMS_TEST_CHECK(constIndexed.at(3) == nullptr);
+
     cms::util::StaticQueue<int, 1> single;
     CMS_TEST_CHECK(single.empty());
     CMS_TEST_CHECK(single.push(10) == cms::util::Status::ok);

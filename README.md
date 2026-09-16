@@ -16,8 +16,11 @@
 - `Document` 기반 INI와 Host/ESP32 파일 adapter
 - Arduino, FreeRTOS, standard-library platform adapter
 
-Generic V2 API는 `cms::util` namespace와 `include/cms/util` public header 아래에 있다.
-V1의 `cms::String`, `cms::Queue`, singleton logger와 source-compatible하지 않다.
+Generic API는 `cms::util` namespace와 `include/cms/util` public header 아래에 있다.
+
+cmsUtils public API의 최소 요구 표준은 C++17이다. Production public API는 C++20 전용
+type이나 기능을 요구하지 않으며 C++20에서도 같은 API와 동작으로 빌드·검증한다. UTF-8 `u8`
+literal은 C++17의 `char`와 C++20의 `char8_t` 차이를 고려해 byte string 경계에서 처리한다.
 
 ## 빠른 시작
 
@@ -60,6 +63,15 @@ Binary API는 byte 단위로 조합하므로 host endian과 alignment에 의존�
 protocol 의미는 application에 남긴다.
 
 ### Fixed-capacity queue
+
+`StaticQueue<T, Capacity>` is a fixed-capacity, zero-heap FIFO. It provides
+`size()`, `capacity()`, `empty()`, `full()`, `front()`, `at()`, `push()`,
+`pushOverwrite()`, `emplace()`, `pop()`, and `clear()`. `at(0)` identifies the
+same oldest element as `front()`. Each `at(index)` follows FIFO logical order,
+not a physical ring-storage index, and returns `nullptr` when out of range.
+Both mutable and const `front()`/`at()` overloads return pointers valid until
+that element is removed by `pop()` or `clear()`, the queue is destroyed, or a
+full-queue `pushOverwrite()` replaces the oldest element.
 
 ```cpp
 #include <cms/util/static_queue.h>
@@ -122,7 +134,6 @@ CI는 GCC, Clang, MSVC와 ESP32 빌드 경로를 확인한다.
 - [Crypto](docs/CRYPTO.md)
 - [DJB2 문서](docs/DJB2_HASH.md)
 - [INI 문서](docs/INI.md)
-- [V1에서 V2로 마이그레이션](docs/MIGRATION_V1_TO_V2.md)
 
 ## 라이선스
 

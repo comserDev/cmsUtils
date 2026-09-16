@@ -48,7 +48,9 @@ int main() {
     CMS_TEST_CHECK(parsed.consumed == 3);
 
     const cms::util::ParseResult<int> failed{
-        cms::util::Status::invalid_argument
+        cms::util::Status::invalid_argument,
+        0,
+        0
     };
 
     CMS_TEST_CHECK(failed.status == cms::util::Status::invalid_argument);

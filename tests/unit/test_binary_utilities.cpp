@@ -114,32 +114,39 @@ void testTransactionalFailuresAtEveryBoundary() {
         CMS_TEST_CHECK(size == 0 && destination == 0xCC);
     }
     for (std::size_t capacity = 0; capacity < 2; ++capacity) {
-        std::uint8_t destination[2] = {0xCC, 0xCC};
+        std::uint8_t destination[16] = {
+            0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC,
+            0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC};
         std::size_t size = 0;
         BinaryWriter writer(ByteBuffer(
             capacity == 0 ? nullptr : destination, capacity, size));
         CMS_TEST_CHECK(writer.writeUint16BigEndian(0x0102) == Status::no_space);
-        CMS_TEST_CHECK(size == 0 && destination[0] == 0xCC && destination[1] == 0xCC);
+        CMS_TEST_CHECK(size == 0);
+        for (std::size_t i = 0; i < 16; ++i) CMS_TEST_CHECK(destination[i] == 0xCC);
     }
     for (std::size_t capacity = 0; capacity < 4; ++capacity) {
-        std::uint8_t destination[4] = {0xCC, 0xCC, 0xCC, 0xCC};
+        std::uint8_t destination[16] = {
+            0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC,
+            0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC};
         std::size_t size = 0;
         BinaryWriter writer(ByteBuffer(
             capacity == 0 ? nullptr : destination, capacity, size));
         CMS_TEST_CHECK(writer.writeUint32BigEndian(0x01020304U) == Status::no_space);
         CMS_TEST_CHECK(size == 0);
-        for (std::size_t i = 0; i < 4; ++i) CMS_TEST_CHECK(destination[i] == 0xCC);
+        for (std::size_t i = 0; i < 16; ++i) CMS_TEST_CHECK(destination[i] == 0xCC);
     }
 
     for (std::size_t capacity = 0; capacity < 8; ++capacity) {
-        std::uint8_t destination[8] = {0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC};
+        std::uint8_t destination[16] = {
+            0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC,
+            0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC};
         std::size_t size = 0;
         ByteBuffer buffer(capacity == 0 ? nullptr : destination, capacity, size);
         BinaryWriter writer(buffer);
         CMS_TEST_CHECK(writer.writeUint64BigEndian(0x0102030405060708ULL) == Status::no_space);
         CMS_TEST_CHECK(writer.position() == 0);
         CMS_TEST_CHECK(size == 0);
-        for (std::size_t i = 0; i < 8; ++i) CMS_TEST_CHECK(destination[i] == 0xCC);
+        for (std::size_t i = 0; i < 16; ++i) CMS_TEST_CHECK(destination[i] == 0xCC);
     }
 
     BinaryReader reader(ByteView(source, 2));

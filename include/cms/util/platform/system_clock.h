@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <limits>
+#include <type_traits>
 
 #include <cms/util/log/clock.h>
 
@@ -24,7 +25,7 @@ public:
             return 0;
         }
 
-        using Count = decltype(count);
+        using Count = typename std::remove_cv<decltype(count)>::type;
         if constexpr (
             std::numeric_limits<Count>::digits
             > std::numeric_limits<log::Timestamp>::digits) {

@@ -1,4 +1,4 @@
-# cmsUtils V2 예제
+# cmsUtils 예제
 
 cmsUtils는 component마다 메모리와 실행 자원 사용 방식이 다르다.
 
@@ -100,6 +100,25 @@ if (const int* value = queue.front()) {
     queue.pop();
 }
 ```
+
+`StaticQueue` is a fixed-capacity, zero-heap FIFO. `size()`, `capacity()`,
+`empty()`, and `full()` report its state. `front()` and `at(index)` provide
+element access; `at(0)` is the current oldest `front()` element, and every
+other index is FIFO logical order rather than a physical ring-storage index.
+Out-of-range `at()` calls return `nullptr`.
+
+```cpp
+if (const int* second = queue.at(1)) {
+    consume(*second);
+}
+```
+
+`front()` and `at()` offer mutable and const overloads. The returned pointer is
+valid until its element is removed by `pop()` or `clear()`, the queue is
+destroyed, or full-queue `pushOverwrite()` replaces the oldest element.
+`push()` and `emplace()` return `Status::no_space` without changing FIFO order
+when full; `pushOverwrite()` is the explicit operation that replaces the oldest
+element in that state.
 
 ## 5. SynchronizedQueue
 

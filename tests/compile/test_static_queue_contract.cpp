@@ -65,6 +65,16 @@ static_assert(
         const NothrowElement*>::value,
     "const front has the wrong return type");
 static_assert(
+    std::is_same<
+        decltype(std::declval<Queue&>().at(std::size_t{})),
+        NothrowElement*>::value,
+    "mutable at has the wrong return type");
+static_assert(
+    std::is_same<
+        decltype(std::declval<const Queue&>().at(std::size_t{})),
+        const NothrowElement*>::value,
+    "const at has the wrong return type");
+static_assert(
     std::is_same<decltype(std::declval<Queue&>().pop()), cms::util::Status>::value,
     "pop has the wrong return type");
 static_assert(
@@ -111,6 +121,12 @@ static_assert(noexcept(std::declval<Queue&>().front()), "mutable front must be n
 static_assert(
     noexcept(std::declval<const Queue&>().front()),
     "const front must be noexcept");
+static_assert(
+    noexcept(std::declval<Queue&>().at(std::size_t{})),
+    "mutable at must be noexcept");
+static_assert(
+    noexcept(std::declval<const Queue&>().at(std::size_t{})),
+    "const at must be noexcept");
 static_assert(noexcept(std::declval<Queue&>().push(
     std::declval<const NothrowElement&>())), "nothrow copy push expected");
 static_assert(noexcept(std::declval<Queue&>().push(

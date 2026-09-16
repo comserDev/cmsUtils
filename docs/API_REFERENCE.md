@@ -1,9 +1,8 @@
-# cmsUtils 2.0 API 레퍼런스
+# cmsUtils API 레퍼런스
 
-cmsUtils는 embedded와 Host 환경에서 함께 사용하는 범용 C++17 유틸리티 라이브러리다. V2 public
+cmsUtils는 embedded와 Host 환경에서 함께 사용하는 범용 C++17 유틸리티 라이브러리다. public
 API는 `cms::util` 아래에 있고 기준 public header는 `include/cms/util`에 있다. `cms` root
-편의 alias는 제공하지 않는다. V2는 V1과 source-compatible하지 않으며 이전 방법은
-[V1 → V2 마이그레이션 가이드](MIGRATION_V1_TO_V2.md)를 참고한다.
+편의 alias는 제공하지 않는다.
 
 `cms::util::detail`과 `cms::util::log::detail`은 구현 전용이므로 직접 사용하지 않는다.
 
@@ -247,6 +246,8 @@ bool empty() const noexcept;
 bool full() const noexcept;
 T* front() noexcept;
 const T* front() const noexcept;
+T* at(std::size_t index) noexcept;
+const T* at(std::size_t index) const noexcept;
 Status push(const T& value);
 Status push(T&& value);
 template<class... Args> Status emplace(Args&&... args);
@@ -262,7 +263,16 @@ Fixed-capacity zero-heap FIFO다. `Capacity > 0`, nothrow-destructible `T`가 �
 `pushOverwrite()`가 oldest/front를 교체해도 기존 front pointer는 무효화된다. 일반
 `push()`/`emplace()` 성공은 기존 element를 이동시키지 않는다. Full `push()`/`emplace()`는
 FIFO를 보존하고 `no_space`다. `pushOverwrite()`만 oldest를 교체한다. Source가 full queue의 oldest 자체면
-`invalid_argument`이며 queue는 불변이다. `back()`과 `getAt()`은 없다.
+`invalid_argument`이며 queue는 불변이다. `back()`은 없다.
+
+`at(0)` is the same current oldest element as `front()`. `at(index)` is FIFO
+logical indexing, never a physical ring-storage index: after `pop()` advances
+the head or full-queue `pushOverwrite()` replaces the oldest element, it still
+returns the current logical sequence. `at()` returns `nullptr` when
+`index >= size()`. `front()` and `at()` have mutable and const overloads. Their
+pointers remain valid until the selected element is removed by `pop()` or
+`clear()`, the queue is destroyed, or full-queue `pushOverwrite()` replaces the
+oldest element.
 
 ### Synchronization
 

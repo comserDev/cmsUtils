@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <limits>
+#include <type_traits>
 
 #include <cms/util/log/clock.h>
 #include <cms/util/platform/system_clock.h>
@@ -19,7 +20,7 @@ cms::util::log::Timestamp systemClockSnapshot() noexcept {
         return 0;
     }
 
-    using Count = decltype(count);
+    using Count = typename std::remove_cv<decltype(count)>::type;
     if constexpr (
         std::numeric_limits<Count>::digits
         > std::numeric_limits<cms::util::log::Timestamp>::digits) {

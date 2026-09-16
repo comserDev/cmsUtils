@@ -17,6 +17,12 @@ using cms::util::ini::TextMode;
 const std::filesystem::path root =
     std::filesystem::temp_directory_path() / "cms_utils_ini_document_test";
 
+template<class Character, std::size_t Length>
+std::string utf8Bytes(const Character (&text)[Length]) {
+    static_assert(sizeof(Character) == 1, "UTF-8 code units must be bytes");
+    return std::string(reinterpret_cast<const char*>(text), Length - 1);
+}
+
 void writeFile(const std::filesystem::path& path, const std::string& content) {
     std::ofstream output(path, std::ios::binary | std::ios::trunc);
     output.write(content.data(), static_cast<std::streamsize>(content.size()));
@@ -244,15 +250,21 @@ void testTextModesAndUtf8Detection() {
     cleanup();
     std::filesystem::create_directories(root);
 
+    const std::string networkSection = utf8Bytes(u8"네트워크");
+    const std::string nameKey = utf8Bytes(u8"이름");
+    const std::string descriptionKey = utf8Bytes(u8"설명");
+    const std::string deviceName = utf8Bytes(u8"나무001");
+    const std::string description = utf8Bytes(u8"자전거 경기 계측 장치");
+
     const auto utf8Path = root / "utf8.ini";
     writeFile(
         utf8Path,
-        u8"[네트워크]\n이름 = 나무001\n설명 = 자전거 경기 계측 장치\n");
+        utf8Bytes(u8"[네트워크]\n이름 = 나무001\n설명 = 자전거 경기 계측 장치\n"));
     Document utf8Document;
     CMS_TEST_REQUIRE(loadPath(utf8Path, utf8Document) == Status::ok);
-    CMS_TEST_CHECK(utf8Document.getValue(u8"네트워크", u8"이름") == u8"나무001");
+    CMS_TEST_CHECK(utf8Document.getValue(networkSection, nameKey) == deviceName);
     CMS_TEST_CHECK(
-        utf8Document.getValue(u8"네트워크", u8"설명") == u8"자전거 경기 계측 장치");
+        utf8Document.getValue(networkSection, descriptionKey) == description);
 
     const auto asciiPath = root / "ascii.ini";
     writeFile(asciiPath, "[Network]\nname = NAMU001\n");
@@ -279,7 +291,7 @@ void testTextModesAndUtf8Detection() {
         loadPath(utf8Path, forcedUtf8ValidDocument, TextMode::utf8) ==
         Status::ok);
     CMS_TEST_CHECK(
-        forcedUtf8ValidDocument.getValue(u8"네트워크", u8"이름") == u8"나무001");
+        forcedUtf8ValidDocument.getValue(networkSection, nameKey) == deviceName);
     CMS_TEST_CHECK(
         loadPath(invalidPath, forcedUtf8Document, TextMode::utf8) ==
         Status::invalid_utf8);
@@ -294,17 +306,17 @@ void testTextModesAndUtf8Detection() {
         forcedAsciiInvalidDocument.getValue("State", "raw") ==
         std::string(1, static_cast<char>(0xFF)));
 
-    const std::string fullWidthSpace = u8"　";
+    const std::string fullWidthSpace = utf8Bytes(u8"　");
     const auto unicodeSpacePath = root / "unicode-space.ini";
     writeFile(
         unicodeSpacePath,
-        "[" + fullWidthSpace + u8"네트워크" + fullWidthSpace + "]\n" +
-        fullWidthSpace + u8"이름" + fullWidthSpace + "=" +
-        fullWidthSpace + u8"나무001" + fullWidthSpace + "\n");
+        "[" + fullWidthSpace + networkSection + fullWidthSpace + "]\n" +
+        fullWidthSpace + nameKey + fullWidthSpace + "=" +
+        fullWidthSpace + deviceName + fullWidthSpace + "\n");
     Document unicodeDocument;
     CMS_TEST_REQUIRE(loadPath(unicodeSpacePath, unicodeDocument) == Status::ok);
     CMS_TEST_CHECK(
-        unicodeDocument.getValue(u8"네트워크", u8"이름") == u8"나무001");
+        unicodeDocument.getValue(networkSection, nameKey) == deviceName);
 
     Document forcedAsciiDocument;
     CMS_TEST_REQUIRE(
@@ -312,9 +324,9 @@ void testTextModesAndUtf8Detection() {
         Status::ok);
     CMS_TEST_CHECK(
         forcedAsciiDocument.getValue(
-            fullWidthSpace + u8"네트워크" + fullWidthSpace,
-            fullWidthSpace + u8"이름" + fullWidthSpace) ==
-        fullWidthSpace + u8"나무001" + fullWidthSpace);
+            fullWidthSpace + networkSection + fullWidthSpace,
+            fullWidthSpace + nameKey + fullWidthSpace) ==
+        fullWidthSpace + deviceName + fullWidthSpace);
 }
 
 void testBomHandling() {
