@@ -18,8 +18,8 @@
 
 Generic API는 `cms::util` namespace와 `include/cms/util` public header 아래에 있다.
 
-cmsUtils public API의 최소 요구 표준은 C++17이다. Production public API는 C++20 전용
-type이나 기능을 요구하지 않으며 C++20에서도 같은 API와 동작으로 빌드·검증한다. UTF-8 `u8`
+cmsUtils는 C++17 이상을 요구한다. Production public API는 C++20 전용 type이나 기능을
+요구하지 않는다. C++17, C++20, C++23에서 테스트되었으며 같은 API와 동작을 유지한다. UTF-8 `u8`
 literal은 C++17의 `char`와 C++20의 `char8_t` 차이를 고려해 byte string 경계에서 처리한다.
 
 ## 빠른 시작

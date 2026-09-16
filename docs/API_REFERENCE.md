@@ -1,7 +1,7 @@
 # cmsUtils API 레퍼런스
 
-cmsUtils는 embedded와 Host 환경에서 함께 사용하는 범용 C++17 유틸리티 라이브러리다. public
-API는 `cms::util` 아래에 있고 기준 public header는 `include/cms/util`에 있다. `cms` root
+cmsUtils는 C++17 이상을 요구하는 범용 유틸리티 라이브러리다. C++17, C++20, C++23에서
+테스트되었으며 public API는 `cms::util` 아래에 있고 기준 public header는 `include/cms/util`에 있다. `cms` root
 편의 alias는 제공하지 않는다.
 
 `cms::util::detail`과 `cms::util::log::detail`은 구현 전용이므로 직접 사용하지 않는다.
