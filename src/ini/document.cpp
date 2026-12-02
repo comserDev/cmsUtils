@@ -20,6 +20,18 @@ std::string toString(StringView value) {
     return std::string(value.data(), value.size());
 }
 
+bool hasLineBreak(const std::string& value) noexcept {
+    return value.find_first_of("\r\n") != std::string::npos;
+}
+
+bool hasNoEdgeWhitespace(const std::string& value, TextMode mode) noexcept {
+    const StringView view(value.data(), value.size());
+    // 빈 문서도 저장 후 automatic load에서는 Unicode whitespace가 trim된다.
+    const TextMode effectiveMode = mode == TextMode::ascii
+        ? TextMode::ascii : TextMode::utf8;
+    return trimValue(view, effectiveMode).size() == view.size();
+}
+
 bool hasUtf8Bom(const std::string& value) noexcept {
     return value.size() >= 3
         && static_cast<unsigned char>(value[0]) == 0xEFU
@@ -209,7 +221,19 @@ Status Document::setValue(
     const std::string& key,
     const std::string& value) {
     // 기존 마지막 duplicate를 갱신하거나 section 경계를 유지한 위치에 새 line을 삽입한다.
-    if (key.empty()) return Status::invalid_argument;
+    const TextMode syntaxMode = textMode_ == TextMode::ascii
+        ? TextMode::ascii : TextMode::utf8;
+    const StringView trimmedValue = trimValue(
+        StringView(value.data(), value.size()), syntaxMode);
+    if (key.empty() || key.find('=') != std::string::npos
+        || key.front() == '#' || key.front() == ';'
+        || (key.front() == '[' && !trimmedValue.empty()
+            && trimmedValue[trimmedValue.size() - 1] == ']')
+        || hasLineBreak(section) || hasLineBreak(key) || hasLineBreak(value)
+        || !hasNoEdgeWhitespace(section, textMode_)
+        || !hasNoEdgeWhitespace(key, textMode_)) {
+        return Status::invalid_argument;
+    }
 
     const LookupKey lookup{section, key};
     const auto existing = keyIndex_.find(lookup);
@@ -262,6 +286,11 @@ Status Document::setValue(
     }
     rebuildIndex();
     return Status::ok;
+}
+
+Document::ValueProxy& Document::ValueProxy::operator=(
+    const ValueProxy& value) {
+    return *this = value.get();
 }
 
 Document::ValueProxy& Document::ValueProxy::operator=(

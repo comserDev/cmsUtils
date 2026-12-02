@@ -137,6 +137,14 @@ Status setValue(
 bool contains(const std::string& section, const std::string& key) const;
 ```
 
+`setValue()`는 저장 후 다른 문법으로 해석되는 입력을 `Status::invalid_argument`로
+거부하고 기존 문서를 유지한다. section/key 이름 양끝의 공백, 빈 key, key의 `=`,
+#·;로 시작하는 key, section/key/value의 CR·LF는 허용하지 않는다.
+[로 시작하는 key는 조합한 줄이 section header가 되는 경우에만 거부한다.
+이름의 공백 판정은 ASCII mode에서는 ASCII whitespace, 그 외에는 Unicode
+White_Space를 사용한다. 빈 section은 global/root 의미로 계속 허용하고 value 안의
+`=`, `;`, `#`도 그대로 허용한다.
+
 `operator[]`는 `SectionProxy`와 `ValueProxy`를 통해 같은 문서를 편하게
 조회하고 수정하는 API다. 대입은 별도 규칙을 사용하지 않고 `setValue()`를
 호출하므로 중복 `key`, global section, 줄 순서 보존 규칙이 명시적 API와 같다.
@@ -225,3 +233,9 @@ section 앞에 삽입한다.
 Host와 Arduino의 `loadFile`은 파일을 읽고 임시 파싱 상태를 구성한 뒤 성공한
 경우에만 `Document`에 반영한다. 파일 open/read/parse가 실패하면 기존 문서
 내용은 그대로 남는다.
+
+프록시끼리 대입해도 문자열 값을 복사하며 대상 프록시가 가리키는 key는 바뀌지 않는다.
+
+```cpp
+config["Network"]["backup_ssid"] = config["Network"]["ssid"];
+```

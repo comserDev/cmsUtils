@@ -68,6 +68,7 @@ public:
         const std::string& defaultValue = {}) const;
 
     // 값을 갱신하거나 새 key를 문서에 삽입한다. 중복 key가 있으면 마지막 항목을 갱신한다.
+    // 저장 시 문법을 깨는 이름/줄바꿈은 invalid_argument로 거부하고 문서를 유지한다.
     Status setValue(
         const std::string& section,
         const std::string& key,
@@ -164,7 +165,11 @@ public:
           section_(std::move(section)),
           key_(std::move(key)) {}
 
+    ValueProxy(const ValueProxy&) = default;
+
     // 기존 key를 갱신하거나 없는 section/key를 생성한다.
+    // proxy 자체를 retarget하지 않고 source의 현재 값을 대상 key에 복사한다.
+    ValueProxy& operator=(const ValueProxy& value);
     ValueProxy& operator=(const std::string& value);
     ValueProxy& operator=(const char* value);
 

@@ -30,16 +30,17 @@ WriteResult formatUtcOffsetTimestamp(
     }
 
     constexpr std::uint64_t millisecondsPerSecond = 1000;
-    constexpr int secondsPerMinute = 60;
-    constexpr int secondsPerHour = 60 * secondsPerMinute;
-    constexpr int secondsPerDay = 24 * secondsPerHour;
+    constexpr std::int32_t secondsPerMinute = 60;
+    constexpr std::int32_t secondsPerHour = 60 * secondsPerMinute;
+    constexpr std::int32_t secondsPerDay = 24 * secondsPerHour;
 
     // 먼저 하루 안의 초로 줄여 offset 계산에서 uint64_t overflow를 피한다.
-    const int utcSecondsOfDay = static_cast<int>(
+    const std::int32_t utcSecondsOfDay = static_cast<std::int32_t>(
         (unixEpochMilliseconds / millisecondsPerSecond)
         % static_cast<std::uint64_t>(secondsPerDay));
-    int localSecondsOfDay =
-        utcSecondsOfDay + utcOffsetMinutes * secondsPerMinute;
+    std::int32_t localSecondsOfDay =
+        utcSecondsOfDay
+        + static_cast<std::int32_t>(utcOffsetMinutes) * secondsPerMinute;
     localSecondsOfDay %= secondsPerDay;
     if (localSecondsOfDay < 0) {
         localSecondsOfDay += secondsPerDay;

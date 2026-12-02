@@ -70,6 +70,106 @@ void testReadWriteAndMissingValues() {
     CMS_TEST_CHECK(!document.contains("Network", "ssid"));
 }
 
+void testProxyAssignmentCopiesValue() {
+    Document document;
+    document["State"]["source"] = "new";
+    document["State"]["target"] = "old";
+    document["State"]["target"] = document["State"]["source"];
+    CMS_TEST_CHECK(document.getValue("State", "target") == "new");
+
+    auto target = document["State"]["target"];
+    const auto source = document["State"]["source"];
+    target = source;
+    target = "updated";
+    CMS_TEST_CHECK(document.getValue("State", "target") == "updated");
+    CMS_TEST_CHECK(document.getValue("State", "source") == "new");
+    target = target;
+    CMS_TEST_CHECK(document.getValue("State", "target") == "updated");
+
+    Document other;
+    other["Other"]["key"] = "external";
+    target = other["Other"]["key"];
+    CMS_TEST_CHECK(document.getValue("State", "target") == "external");
+    CMS_TEST_CHECK(other.getValue("Other", "key") == "external");
+    target = document["Missing"]["key"];
+    CMS_TEST_CHECK(document.getValue("State", "target").empty());
+    CMS_TEST_CHECK(!document.contains("Missing", "key"));
+}
+
+void testInvalidEntriesDoNotChangeDocument() {
+    cleanup();
+    std::filesystem::create_directories(root);
+    const auto path = root / "validation.ini";
+    const std::string original = "# preserve\n[State]\nkey=stable\n";
+    writeFile(path, original);
+    Document document;
+    CMS_TEST_REQUIRE(loadPath(path, document) == Status::ok);
+
+    struct InvalidEntry {
+        const char* section;
+        const char* key;
+        const char* value;
+    };
+    const InvalidEntry invalid[] = {
+        {"State", "a=b", "value"},
+        {"State", "", "value"},
+        {"State", " key", "value"},
+        {"State", "key ", "value"},
+        {"State", "#key", "value"},
+        {"State", ";key", "value"},
+        {"State", "[key", "value]"},
+        {"State", "key\nextra", "value"},
+        {"State", "key\rextra", "value"},
+        {"State\n[Other]", "key", "value"},
+        {"State\rOther", "key", "value"},
+        {" State ", "key", "value"},
+        {"   ", "key", "value"},
+        {"State", "key", "value\nextra=changed"},
+        {"State", "key", "value\rextra=changed"}
+    };
+    for (const auto& entry : invalid) {
+        writeFile(path, original);
+        CMS_TEST_REQUIRE(loadPath(path, document) == Status::ok);
+        CMS_TEST_CHECK(document.setValue(entry.section, entry.key, entry.value)
+            == Status::invalid_argument);
+        CMS_TEST_CHECK(document.getValue("State", "key") == "stable");
+        CMS_TEST_REQUIRE(savePath(path, document) == Status::ok);
+        CMS_TEST_CHECK(readFile(path) == original);
+    }
+
+    const std::string unicodeSpace = utf8Bytes(u8"　");
+    CMS_TEST_CHECK(document.setValue("State", unicodeSpace + "key", "value")
+        == Status::invalid_argument);
+    CMS_TEST_CHECK(document.setValue("State" + unicodeSpace, "key", "value")
+        == Status::invalid_argument);
+
+    CMS_TEST_REQUIRE(document.setValue("State", "[literal", "value") == Status::ok);
+    CMS_TEST_CHECK(document.setValue("State", "[literal", "value] ")
+        == Status::invalid_argument);
+    CMS_TEST_CHECK(document.getValue("State", "[literal") == "value");
+    CMS_TEST_REQUIRE(document.setValue("State", "url", "a=b;#c") == Status::ok);
+    CMS_TEST_REQUIRE(document.setValue("", "version", "2") == Status::ok);
+    CMS_TEST_REQUIRE(savePath(path, document) == Status::ok);
+    Document reloaded;
+    CMS_TEST_REQUIRE(loadPath(path, reloaded) == Status::ok);
+    CMS_TEST_CHECK(reloaded.getValue("State", "[literal") == "value");
+    CMS_TEST_CHECK(reloaded.getValue("State", "url") == "a=b;#c");
+
+    Document fresh;
+    CMS_TEST_CHECK(fresh.setValue("State", unicodeSpace + "key", "value")
+        == Status::invalid_argument);
+    const std::string spacedKey = unicodeSpace + "key" + unicodeSpace;
+    Document ascii;
+    writeFile(path, "[State]\n");
+    CMS_TEST_REQUIRE(loadPath(path, ascii, TextMode::ascii) == Status::ok);
+    CMS_TEST_REQUIRE(ascii.setValue("State", spacedKey, "value") == Status::ok);
+    CMS_TEST_REQUIRE(savePath(path, ascii) == Status::ok);
+    Document asciiReloaded;
+    CMS_TEST_REQUIRE(loadPath(path, asciiReloaded, TextMode::ascii) == Status::ok);
+    CMS_TEST_CHECK(asciiReloaded.getValue("State", spacedKey) == "value");
+    CMS_TEST_CHECK(reloaded.getValue("", "version") == "2");
+}
+
 void testGlobalAndProxyLifetime() {
     cleanup();
     std::filesystem::create_directories(root);
@@ -372,6 +472,8 @@ void testBomHandling() {
 
 int main() {
     testReadWriteAndMissingValues();
+    testProxyAssignmentCopiesValue();
+    testInvalidEntriesDoNotChangeDocument();
     testGlobalAndProxyLifetime();
     testDuplicateUpdateUsesExistingSemantics();
     testConstReadOnlyProxy();
