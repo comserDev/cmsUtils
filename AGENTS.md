@@ -546,7 +546,7 @@ record에 formatter/runtime presentation state를 불필요하게 복제하지 �
 
 ## Queue backend 확장
 
-향후 AsyncLogger는 서로 다른 queue backend를 사용할 수 있도록 확장할 수 있다.
+AsyncLogger는 fixed-capacity backend를, StdQueueAsyncLogger는 std::queue backend를 제공한다.
 
 예:
 
@@ -929,41 +929,21 @@ automatic timezone detection, IANA timezone, DST calculation은 library가 수�
 
 ---
 
-## 현재 Step 이후 개발 방향
+## 현재 구현과 추가 작업
 
-현재 Step 17 이후 예상 순서:
+현재 public API는 `cms::util`, public header는 `include/cms/util`이다.
+`StaticQueue`와 `std::queue` logger backend, File/Tee/UDP sink, runtime level·ANSI·UTC
+formatter를 구현한 상태다. 예전 Step 18~22 목록을 미구현 기능 목록으로 사용하지 않는다.
 
-```text
-Step 18
-cmsUtils public API / namespace / container API alignment
+추가 작업은 현재 코드와 요구사항을 대조해 범위를 정한다. Singleton/global routing,
+제품별 protocol, 인증 세션, 최근 로그 이력 조회 정책은 application의 소유권과 역할부터
+검토한다. 라이브러리의 공통 기능으로 확장할지는 별도로 결정한다.
 
-Step 19
-AsyncLogger queue storage abstraction
-- StaticQueue
-- std::queue
-
-Step 20
-Sink contract
-- FileSink
-- Tee/Fanout
-
-Step 21
-global/singleton/dispatch routing 검토
-
-Step 22
-UDP Sink
-
-Final
-V1/V2 feature parity
-migration documentation
-full validation
-2.0.0 preparation
-```
-
-각 Step의 정확한 범위는 이전 Step review 후 확정한다.
+구조·빌드·실행 예제는 `docs/STRUCTURE.md`, `docs/BUILDING.md`,
+`examples/README.md`를 기준으로 확인한다. 릴리스 완료 여부와 version 변경은
+구현 존재만으로 추정하지 않는다.
 
 ---
-
 ## 기본 원칙
 
 이 프로젝트의 목표는 "작은 코드" 자체가 아니다.
