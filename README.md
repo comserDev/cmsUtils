@@ -20,7 +20,8 @@ Generic API는 `cms::util` namespace와 `include/cms/util` public header 아래�
 
 cmsUtils는 C++17 이상을 요구한다. Production public API는 C++20 전용 type이나 기능을
 요구하지 않는다. C++17, C++20, C++23에서 테스트되었으며 같은 API와 동작을 유지한다. UTF-8 `u8`
-literal은 C++17의 `char`와 C++20의 `char8_t` 차이를 고려해 byte string 경계에서 처리한다.
+literal은 C++17의 `char`와 C++20의 `char8_t`가 다르다. `StringView`는 `char` byte view이므로
+C++20/23의 `u8` 배열은 예제처럼 명시적인 pointer+byte 길이로 연결한다.
 
 ## 빠른 시작
 
@@ -35,7 +36,7 @@ if (message.assign("temperature=").status == cms::util::Status::ok) {
 }
 ```
 
-`StaticString<32>`의 32 bytes에는 terminating NUL이 포함된다. 기본 assign/append는 전체
+`StaticString<32>`의 32 bytes에는 terminating NUL이 포함된다. 기본 assign/append는
 전체 결과가 들어가지 않으면 destination을 바꾸지 않는 방식으로 동작한다.
 
 ### Big-endian binary encoding과 CRC
@@ -126,8 +127,25 @@ build_flags =
 
 CI는 GCC, Clang, MSVC와 ESP32 빌드 경로를 확인한다.
 
+## 빌드와 예제 실행
+
+저장소 루트에서 실행한다. CMake 3.20 이상과 C++17 compiler가 필요하다.
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON -DCMAKE_CXX_STANDARD=17 -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+```
+
+예제만 실행하려면 CTest에 `-R cms.example`을 추가한다. Host·ESP32 실행 예제와
+예상 출력은 [examples/README.md](examples/README.md), compiler·설치·검사 옵션은
+[빌드 안내](docs/BUILDING.md)를 참고한다.
+
 ## 문서
 
+- [폴더·파일·클래스 구조 안내](docs/STRUCTURE.md)
+- [빌드·예제·검증 안내](docs/BUILDING.md)
+- [실행 예제 목록](examples/README.md)
 - [API 레퍼런스](docs/API_REFERENCE.md)
 - [사용 예제](docs/EXAMPLES.md)
 - [Binary utilities 계약](docs/BINARY_UTILITIES.md)

@@ -1,5 +1,9 @@
 # cmsUtils 예제
 
+이 문서의 짧은 조각에는 consume() 같은 애플리케이션 의사 함수가 포함된다.
+완전한 프로그램과 예상 출력은 [실행 예제 목록](../examples/README.md),
+빌드 명령은 [BUILDING.md](BUILDING.md), 파일·클래스 관계는 [STRUCTURE.md](STRUCTURE.md)를 참고한다.
+
 cmsUtils는 component마다 메모리와 실행 자원 사용 방식이 다르다.
 
 - `StaticString`과 `StaticQueue`는 고정 storage를 사용하는 deterministic component다.
@@ -66,7 +70,9 @@ if (count == 2) {
 #include <cms/util/static_string.h>
 #include <cms/util/utf8.h>
 
-const cms::util::StringView input(u8"온도: 25도");
+const auto& literal = u8"온도: 25도";
+const cms::util::StringView input(
+    reinterpret_cast<const char*>(literal), sizeof(literal) - 1);
 if (cms::util::utf8::validate(input) == cms::util::Status::ok) {
     const auto count = cms::util::utf8::count(input);
 
@@ -423,8 +429,9 @@ const std::uint32_t chunked = incremental.value();
 ```
 
 이 CRC는 전송 오류 검출용이며 authentication, encryption, collision-resistant hash가 아니다.
-Wire format이 checksum field를 0으로 간주하도록 정의한다면 해당 field를 제외한 두 구간 또는
-0 byte 네 개를 포함한 구간을 protocol layer에서 올바른 순서로 `update()`한다.
+Checksum field를 계산 대상에서 제외하는 규격은 그 앞뒤 구간만 순서대로 `update()`한다.
+Field를 0으로 간주하는 규격은 그 위치에 0 byte를 넣어 계산한다. 두 방식은 CRC 결과가
+다르므로 대체할 수 없으며 protocol 규격이 어느 방식을 쓰는지 먼저 정해야 한다.
 
 ## 17. SHA-256 digest
 

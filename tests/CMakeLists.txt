@@ -1264,3 +1264,13 @@ add_executable(cms_native_example
 target_link_libraries(cms_native_example PRIVATE cms_utils)
 target_compile_features(cms_native_example PRIVATE cxx_std_17)
 cms_configure_target(cms_native_example)
+
+add_test(NAME cms.example.basic COMMAND cms_native_example)
+
+foreach(example IN ITEMS parse_validation binary_roundtrip hmac_verify logger_lifecycle)
+    add_executable(cms_example_${example} ${PROJECT_SOURCE_DIR}/examples/${example}.cpp)
+    target_link_libraries(cms_example_${example} PRIVATE cms_utils)
+    target_compile_features(cms_example_${example} PRIVATE cxx_std_17)
+    cms_configure_target(cms_example_${example})
+    add_test(NAME cms.example.${example} COMMAND cms_example_${example})
+endforeach()

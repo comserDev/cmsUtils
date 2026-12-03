@@ -6,6 +6,9 @@ cmsUtils는 C++17 이상을 요구하는 범용 유틸리티 라이브러리다.
 
 `cms::util::detail`과 `cms::util::log::detail`은 구현 전용이므로 직접 사용하지 않는다.
 
+파일·클래스 역할과 소유권 관계는 [STRUCTURE.md](STRUCTURE.md), 완전한 프로그램은
+[실행 예제](../examples/README.md), 빌드·검증은 [BUILDING.md](BUILDING.md)를 참고한다.
+
 ## 1. 공통 결과 타입
 
 Header: `<cms/util/status.h>` · Namespace: `cms::util`
@@ -411,7 +414,8 @@ Host용 파일 함수는 `<cms/util/ini/file.h>`에 선언되어 있다.
 ```cpp
 cms::util::Status loadFile(
     const char* path,
-    cms::util::ini::Document& document);
+    cms::util::ini::Document& document,
+    cms::util::ini::TextMode mode = cms::util::ini::TextMode::automatic);
 cms::util::Status saveFile(
     const char* path,
     const cms::util::ini::Document& document);

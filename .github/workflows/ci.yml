@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   linux:
-    name: Linux / ${{ matrix.compiler }} / ${{ matrix.build_type }}
+    name: Linux / ${{ matrix.compiler }} / C++${{ matrix.standard }} / ${{ matrix.build_type }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -22,20 +22,31 @@ jobs:
         include:
           - compiler: GCC
             build_type: Debug
+            standard: 17
             cc: gcc
             cxx: g++
           - compiler: GCC
             build_type: Release
+            standard: 17
+            cc: gcc
+            cxx: g++
+          - compiler: GCC
+            build_type: Release
+            standard: 20
+            cc: gcc
+            cxx: g++
+          - compiler: GCC
+            build_type: Release
+            standard: 23
             cc: gcc
             cxx: g++
           - compiler: Clang
             build_type: Release
+            standard: 17
             cc: clang
             cxx: clang++
-
     steps:
       - uses: actions/checkout@v6
-
       - name: Configure
         env:
           CC: ${{ matrix.cc }}
@@ -43,27 +54,22 @@ jobs:
         run: >-
           cmake -S . -B build
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-
+          -DCMAKE_CXX_STANDARD=${{ matrix.standard }}
       - name: Build
         run: cmake --build build --parallel
-
-      - name: Test
+      - name: Test and run examples
         run: ctest --test-dir build --output-on-failure
 
   windows:
     name: Windows / MSVC / Release
     runs-on: windows-latest
-
     steps:
       - uses: actions/checkout@v6
-
       - name: Configure
-        run: cmake -S . -B build
-
+        run: cmake -S . -B build -DCMAKE_CXX_STANDARD=17
       - name: Build
         run: cmake --build build --config Release --parallel
-
-      - name: Test
+      - name: Test and run examples
         run: ctest --test-dir build -C Release --output-on-failure
 
   no-exceptions-rtti:
@@ -79,45 +85,40 @@ jobs:
           - compiler: Clang
             cc: clang
             cxx: clang++
-
     steps:
       - uses: actions/checkout@v6
-
       - name: Configure
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
           CXXFLAGS: -fno-exceptions -fno-rtti
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17
       - name: Build
         run: cmake --build build --parallel
-
-      - name: Test
+      - name: Test and run examples
         run: ctest --test-dir build --output-on-failure
 
   esp32:
     name: ESP32 / Xtensa GCC 8.4 / Release
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v6
-
       - uses: actions/cache@v4
         with:
           path: |
             ~/.cache/pip
             ~/.platformio/.cache
-          key: ${{ runner.os }}-pio-${{ hashFiles('ci/esp32-smoke/platformio.ini') }}
+          key: ${{ runner.os }}-pio-${{ hashFiles('ci/esp32-smoke/platformio.ini', 'examples/**/platformio.ini') }}
           restore-keys: |
             ${{ runner.os }}-pio-
-
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-
       - name: Install PlatformIO Core
         run: python -m pip install platformio==6.1.19
-
       - name: Build ESP32 smoke project
         run: pio run --project-dir ci/esp32-smoke --environment esp32dev
+      - name: Build actual FreeRTOS example
+        run: pio run --project-dir examples/ArduinoFreeRtosLogger --environment esp32dev
+      - name: Build actual UDP example
+        run: pio run --project-dir examples/ArduinoUdpLogger --environment esp32dev

@@ -13,6 +13,9 @@ namespace {
 
 constexpr std::uint16_t localPort = 40000;
 constexpr std::uint16_t remotePort = 40001;
+constexpr const char* ssid = "YOUR_SSID";
+constexpr const char* password = "YOUR_PASSWORD";
+bool ready = false;
 
 WiFiUDP udp;
 IPAddress remoteAddress(192, 168, 0, 10);
@@ -37,8 +40,18 @@ Logger logger{
 void setup() {
     Serial.begin(115200);
 
-    // WiFi 연결을 완료한 뒤 udp.begin()을 호출하는 것은 application 책임이다.
-    // ArduinoUdpSink는 begin/stop을 호출하지 않으므로 UDP lifecycle도 여기서 관리한다.
+    // 예제의 수신 주소와 WiFi 설정을 자신의 환경에 맞춘다.
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(ssid, password);
+    const unsigned long started = millis();
+    while (WiFi.status() != WL_CONNECTED) {
+        if (static_cast<unsigned long>(millis() - started) >= 15000) {
+            Serial.println("WiFi connection timed out");
+            return;
+        }
+        delay(100);
+    }
+    // ArduinoUdpSink는 begin/stop을 호출하지 않으므로 UDP 수명도 여기서 관리한다.
     if (!udp.begin(localPort)) {
         Serial.println("UDP begin failed");
         return;
@@ -54,8 +67,19 @@ void setup() {
     if (outputStatus != cms::util::Status::ok) {
         Serial.println("log output failed");
     }
+    ready = true;
 }
 
 void loop() {
-    // 새 record를 enqueue한 application 지점에서 drainOne()을 호출한다.
+    if (!ready) { delay(100); return; }
+    static unsigned long last = 0;
+    if (static_cast<unsigned long>(millis() - last) >= 5000) {
+        last = millis();
+        if (logger.log(cms::util::log::Level::info, "heartbeat") != cms::util::Status::ok)
+            Serial.println("log enqueue failed");
+    }
+    const auto status = logger.drainOne();
+    if (status != cms::util::Status::ok && status != cms::util::Status::out_of_range)
+        Serial.println("log output failed");
+    delay(10);
 }
